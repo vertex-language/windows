@@ -18,7 +18,7 @@ irm https://vertex-language.github.io/install.ps1 | iex
 Then add `windows` to your module:
 
 ```bash
-vertex add windows --git https://github.com/vertex-language/windows
+vertex add windows
 ```
 
 ## Packages
