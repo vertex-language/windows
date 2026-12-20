@@ -3,7 +3,7 @@
 
 package foundation
 
-import { Debug, Display, Formatter, Result as FmtResult } from "fmt"
+import { Debug, Display, Formatter, Error as FmtError } from "fmt"
 import { null } from "ptr"
 
 /// A COM or Win32 status: negative is failure.
@@ -44,8 +44,8 @@ unsafe extern "C" {
 public func succeeded(hr: HRESULT) -> bool { hr >= 0 }
 
 /// `Ok` for a success code, else the error (`hr` as `Error`).
-public func check(hr: HRESULT) -> Result<(), Error> {
-    if hr >= 0 { Ok(()) } else { Err(Error.fromHresult(hr)) }
+public func check(hr: HRESULT) raises Error {
+    if hr < 0 { raise Error.fromHresult(hr) }
 }
 
 /// A failed `HRESULT`, or a Win32 error code converted to one.
@@ -99,18 +99,18 @@ implement Error {
 }
 
 implement Debug for Error {
-    func fmt(&self, f: &mut Formatter) -> FmtResult {
-        write(f, "Error(0x{:08X})", self.code as uint32)
+    func fmt(&self, f: &mut Formatter) raises FmtError {
+        write(f, "Error(0x{:08X})", self.code as uint32)?
     }
 }
 
 implement Display for Error {
-    func fmt(&self, f: &mut Formatter) -> FmtResult {
+    func fmt(&self, f: &mut Formatter) raises FmtError {
         let msg = self.message()
         if msg.isEmpty() {
-            write(f, "HRESULT 0x{:08X}", self.code as uint32)
+            write(f, "HRESULT 0x{:08X}", self.code as uint32)?
         } else {
-            write(f, "{} (0x{:08X})", msg, self.code as uint32)
+            write(f, "{} (0x{:08X})", msg, self.code as uint32)?
         }
     }
 }

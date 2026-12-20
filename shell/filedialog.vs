@@ -89,48 +89,48 @@ const SET_DEFAULT_EXTENSION: uint = 22
 // `IFileOpenDialog`'s, after `IFileDialog`'s (4 to 26).
 const GET_RESULTS: uint = 27
 
-func callString<D: FileDialog>(dialog: &ComPtr<D>, slot: uint, text: &string) -> Result<(), Error> {
+func callString<D: FileDialog>(dialog: &ComPtr<D>, slot: uint, text: &string) raises Error {
     let method: extern "C" func(*mut c_void, *const uint16) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), slot)) }
     let wide = toWide(text)
-    check(method(dialog.asRaw(), wide.asPtr()))
+    check(method(dialog.asRaw(), wide.asPtr()))?
 }
 
 implement IFileDialog {
-    /// Shows the dialog, modal to `owner` (0 for none). `Ok(false)` if the
+    /// Shows the dialog, modal to `owner` (0 for none). `false` if the
     /// user cancelled it.
-    public func show<D: FileDialog>(dialog: &ComPtr<D>, owner: HWND) -> Result<bool, Error> {
+    public func show<D: FileDialog>(dialog: &ComPtr<D>, owner: HWND) raises Error -> bool {
         let show: extern "C" func(*mut c_void, HWND) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), SHOW)) }
         let hr = show(dialog.asRaw(), owner)
         if hr == Error.fromWin32(ERROR_CANCELLED).hresult() {
-            return Ok(false)
+            return false
         }
         check(hr)?
-        Ok(true)
+        true
     }
 
     /// The dialog's `FOS_` options.
-    public func options<D: FileDialog>(dialog: &ComPtr<D>) -> Result<uint32, Error> {
+    public func options<D: FileDialog>(dialog: &ComPtr<D>) raises Error -> uint32 {
         let getOptions: extern "C" func(*mut c_void, *mut uint32) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), GET_OPTIONS)) }
         var flags: uint32 = 0
         check(getOptions(dialog.asRaw(), &mut flags as *mut uint32))?
-        Ok(flags)
+        flags
     }
 
     /// Replaces the dialog's `FOS_` options.
-    public func setOptions<D: FileDialog>(dialog: &ComPtr<D>, flags: uint32) -> Result<(), Error> {
+    public func setOptions<D: FileDialog>(dialog: &ComPtr<D>, flags: uint32) raises Error {
         let setOptions: extern "C" func(*mut c_void, uint32) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), SET_OPTIONS)) }
-        check(setOptions(dialog.asRaw(), flags))
+        check(setOptions(dialog.asRaw(), flags))?
     }
 
     /// Adds `flags` to the dialog's default options.
-    public func addOptions<D: FileDialog>(dialog: &ComPtr<D>, flags: uint32) -> Result<(), Error> {
+    public func addOptions<D: FileDialog>(dialog: &ComPtr<D>, flags: uint32) raises Error {
         let current = IFileDialog.options(dialog)?
-        IFileDialog.setOptions(dialog, current | flags)
+        IFileDialog.setOptions(dialog, current | flags)?
     }
 
     /// The file type filters, as (label, patterns) pairs, such as
     /// `("Images", "*.png;*.jpg")`.
-    public func setFileTypes<D: FileDialog>(dialog: &ComPtr<D>, types: &[(string, string)]) -> Result<(), Error> {
+    public func setFileTypes<D: FileDialog>(dialog: &ComPtr<D>, types: &[(string, string)]) raises Error {
         var wide: Vec<(Vec<uint16>, Vec<uint16>)> = Vec.withCapacity(types.len())
         for t in types {
             wide.push((toWide(&t.0), toWide(&t.1)))
@@ -140,67 +140,67 @@ implement IFileDialog {
             specs.push(COMDLG_FILTERSPEC { pszName: w.0.asPtr(), pszSpec: w.1.asPtr() })
         }
         let setFileTypes: extern "C" func(*mut c_void, uint32, *const COMDLG_FILTERSPEC) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), SET_FILE_TYPES)) }
-        check(setFileTypes(dialog.asRaw(), specs.len() as uint32, specs.asPtr()))
+        check(setFileTypes(dialog.asRaw(), specs.len() as uint32, specs.asPtr()))?
     }
 
     /// Selects filter `index`, counting from 1.
-    public func setFileTypeIndex<D: FileDialog>(dialog: &ComPtr<D>, index: uint32) -> Result<(), Error> {
+    public func setFileTypeIndex<D: FileDialog>(dialog: &ComPtr<D>, index: uint32) raises Error {
         let setIndex: extern "C" func(*mut c_void, uint32) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), SET_FILE_TYPE_INDEX)) }
-        check(setIndex(dialog.asRaw(), index))
+        check(setIndex(dialog.asRaw(), index))?
     }
 
     /// Opens the dialog in `folder`.
-    public func setFolder<D: FileDialog>(dialog: &ComPtr<D>, folder: &ComPtr<IShellItem>) -> Result<(), Error> {
+    public func setFolder<D: FileDialog>(dialog: &ComPtr<D>, folder: &ComPtr<IShellItem>) raises Error {
         let setFolder: extern "C" func(*mut c_void, *mut c_void) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), SET_FOLDER)) }
-        check(setFolder(dialog.asRaw(), folder.asRaw()))
+        check(setFolder(dialog.asRaw(), folder.asRaw()))?
     }
 
-    public func setFileName<D: FileDialog>(dialog: &ComPtr<D>, name: &string) -> Result<(), Error> {
-        callString(dialog, SET_FILE_NAME, name)
+    public func setFileName<D: FileDialog>(dialog: &ComPtr<D>, name: &string) raises Error {
+        callString(dialog, SET_FILE_NAME, name)?
     }
 
-    public func setTitle<D: FileDialog>(dialog: &ComPtr<D>, title: &string) -> Result<(), Error> {
-        callString(dialog, SET_TITLE, title)
+    public func setTitle<D: FileDialog>(dialog: &ComPtr<D>, title: &string) raises Error {
+        callString(dialog, SET_TITLE, title)?
     }
 
-    public func setOkButtonLabel<D: FileDialog>(dialog: &ComPtr<D>, label: &string) -> Result<(), Error> {
-        callString(dialog, SET_OK_BUTTON_LABEL, label)
+    public func setOkButtonLabel<D: FileDialog>(dialog: &ComPtr<D>, label: &string) raises Error {
+        callString(dialog, SET_OK_BUTTON_LABEL, label)?
     }
 
     /// The extension added to a typed name without one (`"txt"`, no dot).
-    public func setDefaultExtension<D: FileDialog>(dialog: &ComPtr<D>, extension: &string) -> Result<(), Error> {
-        callString(dialog, SET_DEFAULT_EXTENSION, extension)
+    public func setDefaultExtension<D: FileDialog>(dialog: &ComPtr<D>, extension: &string) raises Error {
+        callString(dialog, SET_DEFAULT_EXTENSION, extension)?
     }
 
-    /// The chosen item, after `show` returned `Ok(true)`.
-    public func result<D: FileDialog>(dialog: &ComPtr<D>) -> Result<ComPtr<IShellItem>, Error> {
+    /// The chosen item, after `show` returned `true`.
+    public func result<D: FileDialog>(dialog: &ComPtr<D>) raises Error -> ComPtr<IShellItem> {
         let getResult: extern "C" func(*mut c_void, *mut *mut c_void) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), GET_RESULT)) }
         var out = nullMut<c_void>()
         check(getResult(dialog.asRaw(), &mut out as *mut *mut c_void))?
-        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))
+        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))?
     }
 }
 
 implement IFileOpenDialog {
     /// A new open dialog (`CLSID_FileOpenDialog`).
     @cfg(target_os = "windows")
-    public func create() -> Result<ComPtr<IFileOpenDialog>, Error> {
-        ComPtr.create(&CLSID_FileOpenDialog)
+    public func create() raises Error -> ComPtr<IFileOpenDialog> {
+        ComPtr.create(&CLSID_FileOpenDialog)?
     }
 
     /// Every chosen item, for a dialog with `FOS_ALLOWMULTISELECT`.
-    public func results(dialog: &ComPtr<IFileOpenDialog>) -> Result<ComPtr<IShellItemArray>, Error> {
+    public func results(dialog: &ComPtr<IFileOpenDialog>) raises Error -> ComPtr<IShellItemArray> {
         let getResults: extern "C" func(*mut c_void, *mut *mut c_void) -> HRESULT = unsafe { transmute(vtableSlot(dialog.asRaw(), GET_RESULTS)) }
         var out = nullMut<c_void>()
         check(getResults(dialog.asRaw(), &mut out as *mut *mut c_void))?
-        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))
+        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))?
     }
 }
 
 implement IFileSaveDialog {
     /// A new save dialog (`CLSID_FileSaveDialog`).
     @cfg(target_os = "windows")
-    public func create() -> Result<ComPtr<IFileSaveDialog>, Error> {
-        ComPtr.create(&CLSID_FileSaveDialog)
+    public func create() raises Error -> ComPtr<IFileSaveDialog> {
+        ComPtr.create(&CLSID_FileSaveDialog)?
     }
 }

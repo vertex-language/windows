@@ -5,7 +5,7 @@ package com
 import { Drop } from "ops"
 import { Clone } from "clone"
 import { PartialEq, Eq } from "cmp"
-import { Debug, Formatter, Result as FmtResult } from "fmt"
+import { Debug, Formatter, Error as FmtError } from "fmt"
 import { PhantomData } from "marker"
 import { transmute, forget } from "mem"
 import { nullMut } from "ptr"
@@ -29,26 +29,26 @@ implement<T: Interface> ComPtr<T> {
     /// Creates an object of class `clsid` and returns its `T` interface
     /// (`CoCreateInstance`, in-process). The thread must be in an apartment.
     @cfg(target_os = "windows")
-    public func create(clsid: &GUID) -> Result<ComPtr<T>, Error> {
+    public func create(clsid: &GUID) raises Error -> ComPtr<T> {
         let iid = T.iid()
         var out = nullMut<c_void>()
         let hr = unsafe { CoCreateInstance(clsid as *const GUID, nullMut<c_void>(), CLSCTX_INPROC_SERVER, &iid as *const GUID, &mut out as *mut *mut c_void) }
         check(hr)?
         match unsafe { ComPtr.fromRaw(out) } {
-            Some(p) => Ok(p)
-            None => Err(Error.fromHresult(E_POINTER))
+            Some(p) => p
+            None => raise Error.fromHresult(E_POINTER)
         }
     }
 
     /// The same object through interface `U` (`QueryInterface`).
-    public func cast<U: Interface>(&self) -> Result<ComPtr<U>, Error> {
+    public func cast<U: Interface>(&self) raises Error -> ComPtr<U> {
         let iid = U.iid()
         var out = nullMut<c_void>()
         let query: extern "C" func(*mut c_void, *const GUID, *mut *mut c_void) -> HRESULT = unsafe { transmute(vtableSlot(self.raw, 0)) }
         check(query(self.raw, &iid as *const GUID, &mut out as *mut *mut c_void))?
         match unsafe { ComPtr.fromRaw(out) } {
-            Some(p) => Ok(p)
-            None => Err(Error.fromHresult(E_NOINTERFACE))
+            Some(p) => p
+            None => raise Error.fromHresult(E_NOINTERFACE)
         }
     }
 
@@ -85,7 +85,7 @@ implement<T: Interface> PartialEq for ComPtr<T> {
 implement<T: Interface> Eq for ComPtr<T> {}
 
 implement<T: Interface> Debug for ComPtr<T> {
-    func fmt(&self, f: &mut Formatter) -> FmtResult {
-        write(f, "ComPtr({:?})", self.raw)
+    func fmt(&self, f: &mut Formatter) raises FmtError {
+        write(f, "ComPtr({:?})", self.raw)?
     }
 }

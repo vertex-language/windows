@@ -43,23 +43,23 @@ implement Apartment {
     /// Joins a single-threaded apartment, as UI threads must
     /// (`COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE`).
     @cfg(target_os = "windows")
-    public func singleThreaded() -> Result<Apartment, Error> {
-        Apartment.initialize(COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)
+    public func singleThreaded() raises Error -> Apartment {
+        Apartment.initialize(COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)?
     }
 
     /// Joins the process's multithreaded apartment.
     @cfg(target_os = "windows")
-    public func multiThreaded() -> Result<Apartment, Error> {
-        Apartment.initialize(COINIT_MULTITHREADED)
+    public func multiThreaded() raises Error -> Apartment {
+        Apartment.initialize(COINIT_MULTITHREADED)?
     }
 
     /// `CoInitializeEx(coinit)`. Already being in that apartment
     /// (`S_FALSE`) still succeeds, and still needs the matching uninitialize.
     @cfg(target_os = "windows")
-    public func initialize(coinit: uint32) -> Result<Apartment, Error> {
+    public func initialize(coinit: uint32) raises Error -> Apartment {
         let hr = unsafe { CoInitializeEx(nullMut<c_void>(), coinit) }
         check(hr)?
-        Ok(Apartment { _notSend: nullMut<c_void>() })
+        Apartment { _notSend: nullMut<c_void>() }
     }
 }
 

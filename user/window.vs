@@ -170,9 +170,9 @@ unsafe extern "C" {
 
 /// Sets `hwnd`'s title (`SetWindowTextW`).
 @cfg(target_os = "windows")
-public func setWindowText(hwnd: HWND, text: &string) -> Result<(), Error> {
+public func setWindowText(hwnd: HWND, text: &string) raises Error {
     let wide = toWide(text)
-    if unsafe { SetWindowTextW(hwnd, wide.asPtr()) } == 0 { Err(Error.lastError()) } else { Ok(()) }
+    if unsafe { SetWindowTextW(hwnd, wide.asPtr()) } == 0 { raise Error.lastError() }
 }
 
 /// `hwnd`'s title (`GetWindowTextW`).

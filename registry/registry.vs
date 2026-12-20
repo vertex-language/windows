@@ -38,21 +38,21 @@ unsafe extern "C" {
 
 /// The `REG_DWORD` named `value` under `root\subKey`.
 @cfg(target_os = "windows")
-public func readDword(root: HKEY, subKey: &string, value: &string) -> Result<uint32, Error> {
+public func readDword(root: HKEY, subKey: &string, value: &string) raises Error -> uint32 {
     let k = toWide(subKey)
     let v = toWide(value)
     var data: uint32 = 0
     var size: uint32 = 4
     let status = unsafe { RegGetValueW(root, k.asPtr(), v.asPtr(), RRF_RT_REG_DWORD, nullMut<uint32>(), &mut data as *mut uint32 as *mut c_void, &mut size as *mut uint32) }
     if status as uint32 != ERROR_SUCCESS {
-        return Err(Error.fromWin32(status as uint32))
+        raise Error.fromWin32(status as uint32)
     }
-    Ok(data)
+    data
 }
 
 /// The `REG_SZ` (or `REG_EXPAND_SZ`, expanded) named `value` under `root\subKey`.
 @cfg(target_os = "windows")
-public func readString(root: HKEY, subKey: &string, value: &string) -> Result<string, Error> {
+public func readString(root: HKEY, subKey: &string, value: &string) raises Error -> string {
     let k = toWide(subKey)
     let v = toWide(value)
     let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ
@@ -62,10 +62,10 @@ public func readString(root: HKEY, subKey: &string, value: &string) -> Result<st
         buf.resize((size as uint + 1) / 2, 0)
         let status = unsafe { RegGetValueW(root, k.asPtr(), v.asPtr(), flags, nullMut<uint32>(), buf.asMutPtr() as *mut c_void, &mut size as *mut uint32) }
         if status as uint32 == ERROR_SUCCESS {
-            return Ok(fromWide(&buf[..(size as uint / 2)]))
+            return fromWide(&buf[..(size as uint / 2)])
         }
         if status as uint32 != ERROR_MORE_DATA {
-            return Err(Error.fromWin32(status as uint32))
+            raise Error.fromWin32(status as uint32)
         }
     }
 }
@@ -75,8 +75,5 @@ public func readString(root: HKEY, subKey: &string, value: &string) -> Result<st
 @cfg(target_os = "windows")
 public func appsUseDarkTheme() -> bool {
     let key = "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
-    match readDword(HKEY_CURRENT_USER, key, "AppsUseLightTheme") {
-        Ok(v) => v == 0
-        Err(_) => false
-    }
+    try { readDword(HKEY_CURRENT_USER, key, "AppsUseLightTheme")? == 0 } except { false }
 }

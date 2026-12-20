@@ -23,10 +23,10 @@ public func currentModule() -> HINSTANCE {
 
 /// Loads the DLL `name` (`LoadLibraryW`).
 @cfg(target_os = "windows")
-public func loadLibrary(name: &string) -> Result<HMODULE, Error> {
+public func loadLibrary(name: &string) raises Error -> HMODULE {
     let wide = toWide(name)
     let h = unsafe { LoadLibraryW(wide.asPtr()) }
-    if h == 0 { Err(Error.lastError()) } else { Ok(h) }
+    if h == 0 { raise Error.lastError() } else { h }
 }
 
 /// The address of `name` in `module`, or null (`GetProcAddress`).

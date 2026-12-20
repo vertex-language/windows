@@ -54,14 +54,14 @@ unsafe extern "C" {
 
 /// Gives `hwnd` a dark (or light) title bar and border.
 @cfg(target_os = "windows")
-public func setDarkMode(hwnd: HWND, dark: bool) -> Result<(), Error> {
+public func setDarkMode(hwnd: HWND, dark: bool) raises Error {
     let value: BOOL = toBool(dark)
-    check(unsafe { DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &value as *const BOOL as *const c_void, sizeOf<BOOL>() as uint32) })
+    check(unsafe { DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &value as *const BOOL as *const c_void, sizeOf<BOOL>() as uint32) })?
 }
 
 /// Sets a `uint32`-valued attribute, such as `DWMWA_WINDOW_CORNER_PREFERENCE`
 /// or `DWMWA_SYSTEMBACKDROP_TYPE`.
 @cfg(target_os = "windows")
-public func setAttribute(hwnd: HWND, attribute: uint32, value: uint32) -> Result<(), Error> {
-    check(unsafe { DwmSetWindowAttribute(hwnd, attribute, &value as *const uint32 as *const c_void, sizeOf<uint32>() as uint32) })
+public func setAttribute(hwnd: HWND, attribute: uint32, value: uint32) raises Error {
+    check(unsafe { DwmSetWindowAttribute(hwnd, attribute, &value as *const uint32 as *const c_void, sizeOf<uint32>() as uint32) })?
 }

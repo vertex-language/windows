@@ -40,26 +40,26 @@ implement Interface for IShellItem {
 implement IShellItem {
     /// The item at `path` (`SHCreateItemFromParsingName`).
     @cfg(target_os = "windows")
-    public func fromPath(path: &string) -> Result<ComPtr<IShellItem>, Error> {
+    public func fromPath(path: &string) raises Error -> ComPtr<IShellItem> {
         let wide = toWide(path)
         var out = nullMut<c_void>()
         check(unsafe { SHCreateItemFromParsingName(wide.asPtr(), nullMut<c_void>(), &IID_IShellItem as *const GUID, &mut out as *mut *mut c_void) })?
-        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))
+        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))?
     }
 
     /// The item's name of kind `sigdn` (`IShellItem::GetDisplayName`, slot 5).
     @cfg(target_os = "windows")
-    public func displayName(item: &ComPtr<IShellItem>, sigdn: uint32) -> Result<string, Error> {
+    public func displayName(item: &ComPtr<IShellItem>, sigdn: uint32) raises Error -> string {
         let getDisplayName: extern "C" func(*mut c_void, uint32, *mut *mut uint16) -> HRESULT = unsafe { transmute(vtableSlot(item.asRaw(), 5)) }
         var name = nullMut<uint16>()
         check(getDisplayName(item.asRaw(), sigdn, &mut name as *mut *mut uint16))?
-        Ok(unsafe { takeTaskString(name) })
+        unsafe { takeTaskString(name) }
     }
 
     /// The item's file-system path; fails for items that have none.
     @cfg(target_os = "windows")
-    public func fileSystemPath(item: &ComPtr<IShellItem>) -> Result<string, Error> {
-        IShellItem.displayName(item, SIGDN_FILESYSPATH)
+    public func fileSystemPath(item: &ComPtr<IShellItem>) raises Error -> string {
+        IShellItem.displayName(item, SIGDN_FILESYSPATH)?
     }
 }
 
@@ -72,24 +72,24 @@ implement Interface for IShellItemArray {
 
 implement IShellItemArray {
     /// The number of items (`IShellItemArray::GetCount`, slot 7).
-    public func count(items: &ComPtr<IShellItemArray>) -> Result<uint32, Error> {
+    public func count(items: &ComPtr<IShellItemArray>) raises Error -> uint32 {
         let getCount: extern "C" func(*mut c_void, *mut uint32) -> HRESULT = unsafe { transmute(vtableSlot(items.asRaw(), 7)) }
         var n: uint32 = 0
         check(getCount(items.asRaw(), &mut n as *mut uint32))?
-        Ok(n)
+        n
     }
 
     /// Item `index` (`IShellItemArray::GetItemAt`, slot 8).
-    public func itemAt(items: &ComPtr<IShellItemArray>, index: uint32) -> Result<ComPtr<IShellItem>, Error> {
+    public func itemAt(items: &ComPtr<IShellItemArray>, index: uint32) raises Error -> ComPtr<IShellItem> {
         let getItemAt: extern "C" func(*mut c_void, uint32, *mut *mut c_void) -> HRESULT = unsafe { transmute(vtableSlot(items.asRaw(), 8)) }
         var out = nullMut<c_void>()
         check(getItemAt(items.asRaw(), index, &mut out as *mut *mut c_void))?
-        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))
+        unsafe { ComPtr.fromRaw(out) }.okOr(Error.fromHresult(E_POINTER))?
     }
 
     /// Every item's file-system path.
     @cfg(target_os = "windows")
-    public func fileSystemPaths(items: &ComPtr<IShellItemArray>) -> Result<Vec<string>, Error> {
+    public func fileSystemPaths(items: &ComPtr<IShellItemArray>) raises Error -> Vec<string> {
         let n = IShellItemArray.count(items)?
         var paths: Vec<string> = Vec.withCapacity(n as uint)
         var i: uint32 = 0
@@ -98,6 +98,6 @@ implement IShellItemArray {
             paths.push(IShellItem.fileSystemPath(&item)?)
             i += 1
         }
-        Ok(paths)
+        paths
     }
 }

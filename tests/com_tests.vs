@@ -40,14 +40,13 @@ func shellItemsResolvePaths() {
 @test
 func fileDialogsConfigure() {
     let _com = Apartment.singleThreaded().unwrap()
-    let open = match IFileOpenDialog.create() {
-        Ok(d) => d
+    let open = try { IFileOpenDialog.create()? } except e {
         // Server Core has no file dialogs.
-        Err(e) if e.hresult() == REGDB_E_CLASSNOTREG || e.hresult() == CLASS_E_CLASSNOTAVAILABLE => {
+        if e.hresult() == REGDB_E_CLASSNOTREG || e.hresult() == CLASS_E_CLASSNOTAVAILABLE {
             println("skipped: no file dialogs on this system ({})", e)
             return
         }
-        Err(e) => panic("IFileOpenDialog: {}", e)
+        panic("IFileOpenDialog: {}", e)
     }
     IFileDialog.addOptions(&open, FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).unwrap()
     let options = IFileDialog.options(&open).unwrap()

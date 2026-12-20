@@ -30,9 +30,9 @@ unsafe extern "C" {
 /// The clipboard's text, or `None` if it holds none. `owner` may be 0.
 /// Fails if another program has the clipboard open.
 @cfg(target_os = "windows")
-public func readClipboardText(owner: HWND) -> Result<Option<string>, Error> {
+public func readClipboardText(owner: HWND) raises Error -> Option<string> {
     if unsafe { OpenClipboard(owner) } == 0 {
-        return Err(Error.lastError())
+        raise Error.lastError()
     }
     let h = unsafe { GetClipboardData(CF_UNICODETEXT) }
     var text: Option<string> = None
@@ -45,17 +45,17 @@ public func readClipboardText(owner: HWND) -> Result<Option<string>, Error> {
         }
     }
     unsafe { CloseClipboard() }
-    Ok(text)
+    text
 }
 
 /// Replaces the clipboard's contents with `text`. `owner` may be 0.
 /// Fails if another program has the clipboard open.
 @cfg(target_os = "windows")
-public func writeClipboardText(owner: HWND, text: &string) -> Result<(), Error> {
+public func writeClipboardText(owner: HWND, text: &string) raises Error {
     let wide = toWide(text)
     let h = unsafe { GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2) }
     if h == 0 {
-        return Err(Error.lastError())
+        raise Error.lastError()
     }
     let p = unsafe { GlobalLock(h) } as *mut uint16
     unsafe { copyNonoverlapping(wide.asPtr(), p, wide.len()) }
@@ -63,7 +63,7 @@ public func writeClipboardText(owner: HWND, text: &string) -> Result<(), Error> 
     if unsafe { OpenClipboard(owner) } == 0 {
         let err = Error.lastError()
         unsafe { GlobalFree(h) }
-        return Err(err)
+        raise err
     }
     unsafe { EmptyClipboard() }
     // On success the clipboard owns `h`.
@@ -72,7 +72,6 @@ public func writeClipboardText(owner: HWND, text: &string) -> Result<(), Error> 
     unsafe { CloseClipboard() }
     if set == 0 {
         unsafe { GlobalFree(h) }
-        return Err(err)
+        raise err
     }
-    Ok(())
 }
